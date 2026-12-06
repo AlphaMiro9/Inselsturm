@@ -2,6 +2,7 @@
 // Der Server entscheidet über Leben, Schaden, Munition, Beute und den Sturm.
 // Die Spiele schicken nur Wünsche („ich schieße“, „ich hebe auf“) – der Server prüft sie (Anti-Cheat).
 import { WebSocketServer } from 'ws';
+import http from 'node:http';
 import os from 'node:os';
 import { WEAPONS, HEALS, groundItems, chestItems, packItem, unpackItem, PHASES, ZONE_START_R, ZONE_START_T, zonePlan } from '../src/items.js';
 import { RARITY } from '../src/state.js';
@@ -15,9 +16,15 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
 export function startServer({ port = 5290, log = console.log } = {}) {
-  const wss = new WebSocketServer({ port });
-  const ready = new Promise((res, rej) => { wss.once('listening', res); wss.once('error', rej); });
-  wss.on('error', (e) => log('Serverfehler: ' + (e.code === 'EADDRINUSE' ? 'Port ' + port + ' ist schon belegt (läuft der Server schon?)' : e.message)));
+  // Kleine Webseite (Cloud-Anbieter prüfen damit, ob der Server läuft) + WebSocket auf demselben Port
+  const web = http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end(`Inselsturm-Server läuft. Spieler: ${players.size}${match ? ' (Runde läuft)' : ''}`);
+  });
+  const wss = new WebSocketServer({ server: web });
+  const ready = new Promise((res, rej) => { web.once('listening', res); web.once('error', rej); });
+  web.listen(port);
+  web.on('error', (e) => log('Serverfehler: ' + (e.code === 'EADDRINUSE' ? 'Port ' + port + ' ist schon belegt (läuft der Server schon?)' : e.message)));
   const players = new Map();
   let nextId = 1;
   let match = null;
@@ -30,8 +37,11 @@ export function startServer({ port = 5290, log = console.log } = {}) {
   function strike(p, why) {
     p.strikes++;
     if (p.strikes % 5 === 1) log(`[Anti-Cheat] ${p.name}: ${why} (${p.strikes})`);
-    if (p.strikes > 40) { send(p, { t: 'kick', reason: 'Zu viele ungültige Aktionen (Anti-Cheat).' }); p.ws.close(); }
+    if (p.strikes > 30) { send(p, { t: 'kick', reason: 'Zu viele ungültige Aktionen (Anti-Cheat).' }); p.ws.close(); }
   }
+
+  // Verstöße verfallen langsam (Internet-Ruckler sollen niemanden rauswerfen)
+  const decay = setInterval(() => { for (const p of players.values()) if (p.strikes > 0) p.strikes--; }, 10000);
 
   function resetPlayer(p) {
     Object.assign(p, {
@@ -231,8 +241,13 @@ export function startServer({ port = 5290, log = console.log } = {}) {
       if (!w) return strike(p, 'Schuss mit fremder Waffe');
       const def = WEAPONS[w.id], t = now();
       if (t < w.reloadUntil || w.mag <= 0) { strike(p, 'Schuss ohne Munition'); return send(p, { t: 'deny', what: 'shoot', uid: m.uid, mag: w.mag }); }
-      if (t - w.lastShot < (1000 / def.rate) * 0.8) { strike(p, 'zu hohe Feuerrate'); return send(p, { t: 'deny', what: 'shoot', uid: m.uid, mag: w.mag }); }
-      w.mag--; w.lastShot = t; w.pellets = def.pellets;
+      // Feuerrate über ein Zeitfenster prüfen (Internet-Verzögerungen können Schüsse bündeln)
+      w.shots = (w.shots || []).filter((x) => t - x < 2000);
+      const inBurst = w.shots.filter((x) => t - x < 300).length;
+      if (w.shots.length >= Math.ceil(def.rate * 2 * 1.1) + 1 || inBurst >= Math.ceil(def.rate * 0.3) + 2) { strike(p, 'zu hohe Feuerrate'); return send(p, { t: 'deny', what: 'shoot', uid: m.uid, mag: w.mag }); }
+      w.shots.push(t);
+      w.pellets = (t - w.lastShot < 600 ? w.pellets : 0) + def.pellets;
+      w.mag--; w.lastShot = t;
       all({ t: 'shot', by: p.id, w: w.id, o: m.o, d: m.d }, p);
     },
     reload(p, m) {
@@ -252,7 +267,7 @@ export function startServer({ port = 5290, log = console.log } = {}) {
       const part = m.part === 'kopf' ? 'kopf' : m.part === 'beine' ? 'beine' : 'koerper';
       const t = now();
       if (m.uid === 'hammer') {
-        if (t - p.lastSwing < 420) return strike(p, 'Hammer zu schnell');
+        if (t - p.lastSwing < 300) return strike(p, 'Hammer zu schnell');
         if (dist > 8.5) return strike(p, 'Hammer zu weit');
         p.lastSwing = t;
         return applyDamage(target, 20, p, 'koerper', false);
@@ -260,7 +275,7 @@ export function startServer({ port = 5290, log = console.log } = {}) {
       const w = p.weapons.get(String(m.uid));
       if (!w) return strike(p, 'Treffer mit fremder Waffe');
       const def = WEAPONS[w.id];
-      if (t - w.lastShot > 600 || w.pellets <= 0) return strike(p, 'Treffer ohne Schuss');
+      if (t - w.lastShot > 1500 || w.pellets <= 0) return strike(p, 'Treffer ohne Schuss');
       if (dist > def.range + 10) return strike(p, 'Treffer außer Reichweite');
       w.pellets--;
       let dmg = def.dmg * RARITY[w.rarity].mult * (part === 'kopf' ? def.head : 1);
@@ -328,7 +343,7 @@ export function startServer({ port = 5290, log = console.log } = {}) {
 
   const addrs = Object.values(os.networkInterfaces()).flat().filter((a) => a && a.family === 'IPv4' && !a.internal).map((a) => a.address);
   log(`Inselsturm-Server läuft auf Port ${port}. Adresse für Freunde: ${addrs.map((a) => a + ':' + port).join(' oder ') || '127.0.0.1:' + port}`);
-  return { ready, addresses: addrs.map((a) => a + ':' + port), close: () => { clearInterval(timer); wss.close(); } };
+  return { ready, addresses: addrs.map((a) => a + ':' + port), close: () => { clearInterval(timer); clearInterval(decay); wss.close(); web.close(); } };
 }
 
 // Direkt gestartet (npm run server)

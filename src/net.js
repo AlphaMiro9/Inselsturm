@@ -7,6 +7,21 @@ import { makeWeapon, unpackItem, HEALS } from './items.js';
 const $ = (id) => document.getElementById(id);
 const VERSION = 1;
 
+// Adresse in eine WebSocket-URL umwandeln:
+// 192.168.1.5 / 192.168.1.5:5290 / localhost → ws:// (Heimnetz)
+// name.trycloudflare.com / name.onrender.com / https://… → wss:// (Internet, verschlüsselt)
+export function serverUrl(addr) {
+  let a = addr.trim();
+  if (/^wss?:\/\//i.test(a)) return a;
+  if (/^https:\/\//i.test(a)) return 'wss://' + a.slice(8).replace(/\/+$/, '');
+  if (/^http:\/\//i.test(a)) return 'ws://' + a.slice(7).replace(/\/+$/, '');
+  a = a.replace(/\/+$/, '');
+  const host = a.split(':')[0];
+  const local = host === 'localhost' || /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+  if (local) return 'ws://' + (a.includes(':') ? a : a + ':5290');
+  return (a.includes(':') ? 'ws://' : 'wss://') + a;
+}
+
 // Andere Spieler: Figur ohne eigene Steuerung, Position kommt vom Server
 export class RemoteActor extends Actor {
   constructor(id, name, skin) {
@@ -59,7 +74,8 @@ export class Net {
   connect(addr) {
     if (!addr) return;
     localStorage.setItem('inselsturm-server', addr);
-    const url = 'ws://' + (addr.includes(':') ? addr : addr + ':5290');
+    const url = serverUrl(addr);
+    this.online = url.startsWith('wss://');
     this.status('Verbinde mit ' + addr + ' …');
     let ws;
     try { ws = new WebSocket(url); } catch (e) { this.status('Adresse ungültig', 'fehler'); return; }
@@ -75,7 +91,9 @@ export class Net {
       this.updateModeText();
       if (wasActive && !G.result) { G.ui.showMenu(); }
     };
-    ws.onerror = () => this.status('Server nicht erreichbar. Läuft er? Stimmt die Adresse?', 'fehler');
+    ws.onerror = () => this.status(this.online
+      ? 'Online-Server nicht erreichbar. Ein schlafender Cloud-Server braucht bis zu 1 Minute zum Aufwachen – bitte gleich nochmal VERBINDEN drücken.'
+      : 'Server nicht erreichbar. Läuft er? Stimmt die Adresse?', 'fehler');
   }
 
   disconnect() { this.ws?.close(); }
@@ -83,7 +101,7 @@ export class Net {
 
   updateModeText() {
     const mp = this.connected;
-    $('modus-name').textContent = mp ? 'Mehrspieler · Heimnetz' : 'Solo · Insel-Battle';
+    $('modus-name').textContent = mp ? (this.online ? 'Mehrspieler · Online' : 'Mehrspieler · Heimnetz') : 'Solo · Insel-Battle';
     $('modus-info').textContent = mp ? `${this.lobby.length} Spieler verbunden · Sturm · Bauen` : '40 Spieler · Sturm · Bauen';
   }
 
@@ -93,7 +111,9 @@ export class Net {
     switch (m.t) {
       case 'welcome':
         this.id = m.id; this.connected = true;
-        this.status('Verbunden ✔ – drücke SPIELEN, um die Runde für alle zu starten', 'ok');
+        this.status($('netz-online') && !$('netz-online').classList.contains('hidden')
+          ? 'Online ✔ – schicke deinen Freunden die Adresse unten. Wenn alle da sind: SPIELEN drücken.'
+          : 'Verbunden ✔ – drücke SPIELEN, um die Runde für alle zu starten', 'ok');
         $('btn-netz').textContent = 'TRENNEN';
         this.updateModeText();
         break;

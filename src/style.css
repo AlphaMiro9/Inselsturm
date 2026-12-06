@@ -217,3 +217,8 @@ button.gross.klein-gross { font-size: 22px; padding: 12px 30px; }
 
 #sprint-anzeige { position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%) skewX(-8deg); padding: 4px 14px; border-radius: 8px;
   background: linear-gradient(90deg, #ffe45c, #ffae1a); color: #2b1600; font-weight: 900; font-style: italic; letter-spacing: 1px; font-size: 15px; box-shadow: 0 3px 0 #b86a00; }
+
+.netz .menu-reihe { flex-wrap: wrap; align-items: center; }
+.netz-online { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: linear-gradient(135deg, rgba(42,176,255,.45), rgba(90,43,216,.45)); font-weight: 800; }
+.netz-online b { font-size: 16px; color: #ffe45c; user-select: text; overflow-wrap: anywhere; }
+.netz-online button { margin-left: 8px; padding: 6px 12px; font-size: 13px; }

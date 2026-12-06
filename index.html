@@ -88,13 +88,15 @@
     <section class="lobby-tab hidden" data-tab="netz">
       <div class="netz">
         <h2 class="tab-titel">Mehrspieler</h2>
-        <p class="tab-unter">Spiele mit Freunden im selben WLAN. Einer startet den Server (<b>npm run server</b>), alle anderen geben seine Adresse ein.</p>
-        <label class="feld">Server-Adresse <input id="netz-adresse" maxlength="60" value="127.0.0.1:5290" /></label>
+        <p class="tab-unter">Spiele mit Freunden – im selben WLAN oder übers Internet. Gib die Adresse des Servers ein und drücke <b>Verbinden</b>.</p>
+        <label class="feld">Server-Adresse <input id="netz-adresse" maxlength="120" placeholder="z. B. 192.168.178.32 oder name.trycloudflare.com" value="127.0.0.1:5290" /></label>
         <div class="menu-reihe">
           <button id="btn-netz" class="gross klein-gross">VERBINDEN</button>
-          <button id="btn-host" class="hidden">Server hier starten</button>
+          <button id="btn-host" class="hidden" title="Für Freunde im selben WLAN">🏠 Server hier starten</button>
+          <button id="btn-tunnel" class="hidden" title="Für Freunde überall – dein PC ist der Server">🌍 Online freigeben</button>
         </div>
         <div id="netz-status" class="netz-status">Nicht verbunden</div>
+        <div id="netz-online" class="netz-online hidden">Adresse für deine Freunde: <b id="netz-online-adresse"></b> <button id="btn-kopieren">Kopieren</button></div>
         <div id="netz-liste" class="netz-liste"></div>
         <div class="netz-hinweis">🛡 Anti-Cheat: Der Server prüft Bewegung, Feuerrate, Munition und Schaden jedes Spielers.</div>
       </div>

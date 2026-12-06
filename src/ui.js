@@ -51,8 +51,26 @@ export class UI {
         $('btn-host').textContent = 'Server läuft ✔';
         $('netz-adresse').value = '127.0.0.1:5290';
         if (!G.net.connected) G.net.connect('127.0.0.1:5290');
-        setTimeout(() => G.net.status('Server läuft! Freunde verbinden sich mit: ' + (r.addresses.join(' oder ') || '127.0.0.1:5290'), 'ok'), 600);
+        setTimeout(() => G.net.status('Server läuft! Freunde im WLAN verbinden sich mit: ' + (r.addresses.join(' oder ') || '127.0.0.1:5290'), 'ok'), 600);
       };
+      // Übers Internet freigeben (Tunnel)
+      $('btn-tunnel').classList.remove('hidden');
+      window.inselsturm.onTunnelProgress?.((text) => G.net.status(text));
+      $('btn-tunnel').onclick = async () => {
+        G.audio.init(); G.audio.play('ui');
+        $('btn-tunnel').disabled = true;
+        G.net.status('Starte Online-Freigabe …');
+        const r = await window.inselsturm.startTunnel();
+        $('btn-tunnel').disabled = false;
+        if (!r.ok) { G.net.status('Online-Freigabe fehlgeschlagen: ' + r.error, 'fehler'); return; }
+        $('btn-tunnel').textContent = '🌍 Online ✔';
+        $('btn-host').textContent = 'Server läuft ✔';
+        $('netz-online').classList.remove('hidden');
+        $('netz-online-adresse').textContent = r.host;
+        if (!G.net.connected) G.net.connect('127.0.0.1:5290');
+        setTimeout(() => G.net.status('Online! Schicke deinen Freunden die Adresse unten. Sie geben sie ein und drücken VERBINDEN.', 'ok'), 700);
+      };
+      $('btn-kopieren').onclick = () => { navigator.clipboard?.writeText($('netz-online-adresse').textContent); $('btn-kopieren').textContent = 'Kopiert ✔'; };
     }
     this.choice('schwierigkeit', 'schwierigkeit');
     this.choice('opt-grafik', 'grafik', () => G.applyGraphics());

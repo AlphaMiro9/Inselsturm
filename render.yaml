@@ -1,0 +1,12 @@
+# Online-Server für Inselsturm auf Render (render.com)
+# Render: "New" → "Blueprint" → dieses GitHub-Projekt auswählen → "Apply"
+services:
+  - type: web
+    name: inselsturm-server
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install --omit=dev --ignore-scripts
+    startCommand: node server/server.js
+    healthCheckPath: /
+    autoDeploy: true
