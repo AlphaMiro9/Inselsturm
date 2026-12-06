@@ -153,7 +153,7 @@ G.startMatch = function (mp = null) {
   G.hud.show(true);
   G.hud.announce('Willkommen auf der Insel!', 'Drücke Leertaste, um abzuspringen', 4);
   G.audio.startMusic('kampf');
-  G.ctrl.buildType = null;
+  G.ctrl.buildType = null; G.ctrl.landHint = false;
   G.ctrl.lock();
 };
 

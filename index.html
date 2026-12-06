@@ -106,8 +106,8 @@
     <h2>Steuerung</h2>
     <div class="tasten">
       <div><b>W A S D</b> Laufen</div><div><b>Maus</b> Umsehen</div>
-      <div><b>Linke Maustaste</b> Schießen / Bauen</div><div><b>Rechte Maustaste</b> Zielen</div>
-      <div><b>Leertaste</b> Springen / Abspringen / Gleiter</div><div><b>Shift</b> Sprinten</div>
+      <div><b>Linke Maustaste</b> Schießen / Schlagen / Bauen</div><div><b>Rechte Maustaste</b> Zielen</div>
+      <div><b>Leertaste</b> Springen / Abspringen / Gleiter</div><div><b>Shift</b> Sprinten</div><div><b>Strg beim Sprinten</b> Rutschen</div><div><b>F</b> Schlagen (immer)</div>
       <div><b>Strg</b> Ducken</div><div><b>E</b> Kiste öffnen / Aufheben</div>
       <div><b>R</b> Nachladen</div><div><b>1</b> Bauhammer</div>
       <div><b>2 – 6</b> Inventarplätze</div><div><b>Mausrad</b> Platz wechseln</div>
@@ -126,6 +126,10 @@
     <label class="regler">Lautstärke Effekte <input type="range" id="opt-sfx" min="0" max="1" step="0.05" value="0.8" /></label>
     <label class="regler">Lautstärke Musik <input type="range" id="opt-musik" min="0" max="1" step="0.05" value="0.45" /></label>
     <label class="regler">Sichtfeld <input type="range" id="opt-fov" min="60" max="100" step="1" value="75" /></label>
+    <div class="feld">Automatisch sprinten</div>
+    <div id="opt-autosprint" class="auswahl">
+      <button data-v="0" class="aktiv">Aus (Shift = Sprint)</button><button data-v="1">An (Shift = Gehen)</button>
+    </div>
     <div class="feld">Grafik</div>
     <div id="opt-grafik" class="auswahl">
       <button data-v="0">Schnell</button><button data-v="1" class="aktiv">Schön</button><button data-v="2">Ultra</button>
@@ -135,6 +139,7 @@
 
   <!-- HUD -->
   <div id="hud" class="hidden">
+    <div id="sprint-anzeige" class="hidden">⚡ SPRINT</div>
     <div id="fadenkreuz"><i></i><i></i><i></i><i></i><b></b></div>
     <div id="treffer"></div>
     <div id="zielfernrohr" class="hidden"></div>

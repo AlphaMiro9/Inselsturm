@@ -58,6 +58,12 @@ export class Controls {
     if (code === 'KeyT') { this.buildMat = this.buildMat === 'holz' ? 'stein' : 'holz'; G.audio.play('ui'); }
     if (code === 'KeyR') p.startReload();
     if (code === 'KeyE') { const n = G.loot.nearest(p); if (n) G.loot.interact(p, n); }
+    if (code === 'KeyF') this.quickMelee = true; // Schlagen mit jedem Platz
+    // Rutschen: beim Sprinten ducken
+    if (code === 'ControlLeft' && p.state === 'ground' && p.onGround && p.sprint && p.slideT <= 0) {
+      const v = new THREE.Vector3(p.vel.x, 0, p.vel.z);
+      if (v.lengthSq() > 30) { p.slideDir.copy(v.normalize()); p.slideT = 0.9; G.audio.play('wind', 0.5); }
+    }
   }
 
   toggleBuild(t) {
@@ -81,6 +87,11 @@ export class Controls {
     if (!p.alive) return;
 
     if (p.state === 'airship') { this.updateCamera(dt); return; }
+    if (p.state === 'ground' && !this.landHint) {
+      this.landHint = true;
+      G.hud.camHint('Linke Maustaste mit Hammer (1) oder F: Schlagen · Shift: Sprinten · Strg beim Sprinten: Rutschen');
+      setTimeout(() => G.hud.camHint(''), 8000);
+    }
     // Bewegung
     const k = this.keys;
     const fwd = new THREE.Vector3(Math.sin(p.yaw), 0, Math.cos(p.yaw));
@@ -91,17 +102,22 @@ export class Controls {
     if (k.has('KeyD')) wish.add(right);
     if (k.has('KeyA')) wish.sub(right);
     if (wish.lengthSq() > 0) wish.normalize();
-    p.crouch = k.has('ControlLeft') && p.state === 'ground';
-    p.sprint = k.has('ShiftLeft') && k.has('KeyW') && !this.ads && !p.crouch;
+    p.crouch = k.has('ControlLeft') && p.state === 'ground' && p.slideT <= 0;
+    // Sprinten mit Shift in jede Richtung außer rückwärts
+    const shift = k.has('ShiftLeft') || k.has('ShiftRight');
+    const sprintKey = G.settings.autoSprint ? !shift : shift;
+    p.sprint = sprintKey && wish.lengthSq() > 0 && wish.dot(fwd) > -0.2 && !this.ads && !p.crouch && !p.healing && p.reloading <= 0;
     if (p.healing && wish.lengthSq() > 0) wish.multiplyScalar(0.45);
     const jump = k.has('Space') && p.state === 'ground';
     p.move(dt, wish, jump);
     // Schritte
     const hs = Math.hypot(p.vel.x, p.vel.z);
-    if (p.onGround && hs > 1) { this.stepAcc += hs * dt; if (this.stepAcc > (p.sprint ? 2.6 : 2.2)) { this.stepAcc = 0; G.audio.play('step', p.crouch ? 0.4 : 1); } }
+    if (p.onGround && hs > 1) { this.stepAcc += hs * dt; if (this.stepAcc > (p.sprint ? 2.9 : 2.1)) { this.stepAcc = 0; G.audio.play('step', p.crouch ? 0.4 : 1); } }
 
     // Zielen
     this.ads = this.mouse.right && p.weapon && p.state === 'ground' && !this.buildType;
+    if (this.ads || this.buildType) p.aimT = Math.max(p.aimT, 0.25);
+    G.hud.sprint?.(p.sprint && Math.hypot(p.vel.x, p.vel.z) > 7, p.slideT > 0);
     this.adsT = lerp(this.adsT, this.ads ? 1 : 0, Math.min(1, dt * 12));
     this.updateCamera(dt);
 
@@ -117,7 +133,8 @@ export class Controls {
       G.build.showGhost(null);
       if (p.state === 'ground') {
         const it = p.item;
-        if (p.sel === 0 && this.mouse.left) swingHammer(p, origin, camDir);
+        const melee = this.quickMelee || (this.mouse.left && (p.sel === 0 || !it));
+        if (melee) swingHammer(p, origin, camDir);
         else if (p.weapon && this.mouse.left && (p.weapon.def.auto || this.mouse.leftPressed)) {
           if (fireWeapon(p, origin, camDir, this.ads)) {
             const kick = { sniper: 0.06, shotgun: 0.05, rifle: 0.012, smg: 0.008, pistol: 0.015 }[p.weapon.def.sound] || 0.01;
@@ -127,6 +144,7 @@ export class Controls {
       }
     }
     this.mouse.leftPressed = false;
+    this.quickMelee = false;
     // Hinweis
     const n = p.state === 'ground' ? G.loot.nearest(p) : null;
     const lab = G.loot.label(n);
@@ -162,7 +180,8 @@ export class Controls {
     cam.lookAt(cam.position.clone().add(dir));
     if (this.shake > 0) { cam.rotation.z += (Math.random() - 0.5) * this.shake * 0.1; this.shake = Math.max(0, this.shake - dt * 2); }
     const zoom = this.ads && p.weapon ? p.weapon.def.zoom : 1;
-    const fov = G.settings.fov / lerp(1, zoom, this.adsT) + (p.sprint ? 4 : 0) + (p.state === 'skydive' ? 10 : 0);
+    const fast = p.state === 'ground' && Math.hypot(p.vel.x, p.vel.z) > 7.5;
+    const fov = G.settings.fov / lerp(1, zoom, this.adsT) + (fast ? 9 : 0) + (p.slideT > 0 ? 6 : 0) + (p.state === 'skydive' ? 10 : 0);
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = lerp(cam.fov, fov, Math.min(1, dt * 12)); cam.updateProjectionMatrix(); }
     // Spieler beim Zielen mit Zielfernrohr ausblenden
     p.hideForScope = !!(this.ads && p.weapon?.def.scope && this.adsT > 0.7);

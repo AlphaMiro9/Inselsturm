@@ -26,7 +26,9 @@ Der Server entscheidet über Leben, Schaden, Munition, Beute und den Sturm. Er p
 | Taste | Aktion |
 | --- | --- |
 | W A S D / Maus | Laufen / Umsehen |
-| Linke / rechte Maustaste | Schießen / Zielen |
+| Linke / rechte Maustaste | Schießen oder Schlagen / Zielen |
+| Shift / Strg beim Sprinten | Sprinten / Rutschen |
+| F | Schlagen mit dem Hammer |
 | Leertaste | Springen, Abspringen, Gleiter |
 | E | Truhe öffnen, aufheben |
 | R | Nachladen |

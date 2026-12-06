@@ -8,7 +8,7 @@ import { RARITY } from '../src/state.js';
 
 const VERSION = 1;
 const MAX_PLAYERS = 16;
-const SPEED = { ground: 8.6, glide: 14, skydive: 24, dead: 0 };
+const SPEED = { ground: 12, glide: 14, skydive: 24, dead: 0 };
 const AIRSHIP_SPEED = 32 / 1240;
 const now = () => performance.now();
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

@@ -214,3 +214,6 @@ button.gross.klein-gross { font-size: 22px; padding: 12px 30px; }
   .skin-karte { height: 118px; }
   .tab-titel { font-size: 38px; }
 }
+
+#sprint-anzeige { position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%) skewX(-8deg); padding: 4px 14px; border-radius: 8px;
+  background: linear-gradient(90deg, #ffe45c, #ffae1a); color: #2b1600; font-weight: 900; font-style: italic; letter-spacing: 1px; font-size: 15px; box-shadow: 0 3px 0 #b86a00; }

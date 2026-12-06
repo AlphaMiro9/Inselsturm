@@ -23,6 +23,7 @@ export function fireWeapon(actor, origin, dir, ads, extraSpread = 0) {
   const d = w.def;
   w.mag--;
   actor.fireCd = 1 / d.rate;
+  actor.aimT = 1.2;
   const mp = G.net?.active && actor.isPlayer;
   if (mp) G.net.send({ t: 'shoot', uid: w.uid, o: [+origin.x.toFixed(2), +origin.y.toFixed(2), +origin.z.toFixed(2)], d: [+dir.x.toFixed(4), +dir.y.toFixed(4), +dir.z.toFixed(4)] });
   const moving = Math.hypot(actor.vel.x, actor.vel.z) > 1 ? 1.4 : 1;
@@ -87,9 +88,23 @@ export function damageCollider(c, dmg, actor, point) {
 // Bauhammer: Abbauen von Bäumen, Steinen, Kisten und Bauteilen
 export function swingHammer(actor, origin, dir) {
   if (actor.swingCd > 0) return;
-  actor.swingCd = actor.isPlayer ? 0.55 : 1.0;
+  actor.swingCd = actor.isPlayer ? 0.5 : 1.0;
+  actor.aimT = 0.8;
   actor.oneShot('Swing');
-  const r = G.physics.raycast(origin, dir, actor.isPlayer ? 4.2 + 3.2 : 3.2, actor);
+  let r = G.physics.raycast(origin, dir, actor.isPlayer ? 4.2 + 3.2 : 3.2, actor);
+  // Nahkampf-Hilfe: Gegner direkt vor einem wird auch getroffen, wenn man nicht genau zielt
+  if (actor.isPlayer && r.kind !== 'actor') {
+    const fx = Math.sin(actor.yaw), fz = Math.cos(actor.yaw);
+    let best = null, bd = 3.3;
+    for (const a of G.actors) {
+      if (a === actor || !a.alive || a.state !== 'ground') continue;
+      const dx = a.pos.x - actor.pos.x, dz = a.pos.z - actor.pos.z, d = Math.hypot(dx, dz);
+      if (d < bd && Math.abs(a.pos.y - actor.pos.y) < 1.6 && (dx * fx + dz * fz) / (d || 1) > 0.55) { bd = d; best = a; }
+    }
+    if (best && G.physics.lineOfSight(actor.eye(new THREE.Vector3()), best.eye(new THREE.Vector3()), actor, best)) {
+      r = { kind: 'actor', hit: best, part: 'koerper', point: best.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), dist: bd };
+    }
+  }
   if (actor.isPlayer) G.audio.play('swing');
   if (r.kind === 'collider') {
     const c = r.hit;
@@ -101,7 +116,10 @@ export function swingHammer(actor, origin, dir) {
     G.hud.hitMarker(false, false); G.audio.play('hit');
   } else if (r.kind === 'actor') {
     const res = r.hit.takeDamage(actor.isPlayer ? 20 : r.hit.isPlayer ? 12 : 3, actor, 'koerper');
-    if (res && actor.isPlayer) { G.fx.damageNumber(r.point, res.dmg); G.hud.hitMarker(false, res.killed); G.audio.play('hit'); }
+    if (res && actor.isPlayer) { G.fx.damageNumber(r.point, res.dmg); G.hud.hitMarker(false, res.killed); G.audio.play('hit'); G.ctrl.shake = Math.min(0.3, G.ctrl.shake + 0.12); }
+    // kleiner Rückstoß
+    const kb = new THREE.Vector3().subVectors(r.hit.pos, actor.pos).setY(0).normalize();
+    r.hit.vel.addScaledVector(kb, 4); if (r.hit.onGround) r.hit.vel.y = Math.max(r.hit.vel.y, 2.5);
   }
 }
 

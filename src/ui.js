@@ -56,6 +56,8 @@ export class UI {
     }
     this.choice('schwierigkeit', 'schwierigkeit');
     this.choice('opt-grafik', 'grafik', () => G.applyGraphics());
+    if (G.settings.autoSprint === undefined) G.settings.autoSprint = 0;
+    this.choice('opt-autosprint', 'autoSprint');
     for (const [id, key] of [['opt-maus', 'maus'], ['opt-sfx', 'sfx'], ['opt-musik', 'musik'], ['opt-fov', 'fov']]) {
       const el = $(id); el.value = G.settings[key];
       el.addEventListener('input', () => { G.settings[key] = parseFloat(el.value); G.saveSettings(); G.audio.applyVolumes(); });

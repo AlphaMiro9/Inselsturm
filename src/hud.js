@@ -125,6 +125,7 @@ export class HUD {
   }
 
   hint(html, css = '') { this.el.hint.innerHTML = html ? `<span class="${css}">${html}</span>` : ''; }
+  sprint(on, slide) { const e = document.getElementById("sprint-anzeige"); if (!e) return; e.classList.toggle("hidden", !on && !slide); e.textContent = slide ? "💨 RUTSCHEN" : "⚡ SPRINT"; }
   camHint(text) { this.el.camHint.textContent = text || ''; }
 
   w2m(x, z, size, cx, cz, scale) { return [size / 2 + (x - cx) * scale, size / 2 + (z - cz) * scale]; }

@@ -22,6 +22,7 @@ export class Actor {
     this.kills = 0; this.damageDealt = 0;
     this.reloading = 0; this.healing = null; this.fireCd = 0; this.swingCd = 0; this.bloom = 0;
     this.lastHit = 0; this.lastDamager = null;
+    this.aimT = 0; this.slideT = 0; this.slideDir = new THREE.Vector3();
 
     const c = G.assets.character(skin);
     this.root = new THREE.Group();
@@ -186,10 +187,18 @@ export class Actor {
       return;
     }
     if (this.state !== 'ground') return;
-    const speed = this.crouch ? 3.0 : this.sprint ? 8.6 : 6.4;
-    const accel = this.onGround ? 12 : 3;
-    this.vel.x += (wish.x * speed - this.vel.x) * Math.min(1, dt * accel);
-    this.vel.z += (wish.z * speed - this.vel.z) * Math.min(1, dt * accel);
+    if (this.slideT > 0) {
+      // Rutschen: schnell in eine feste Richtung, wird langsamer
+      this.slideT -= dt;
+      const s = 4 + 8 * Math.max(0, this.slideT) / 0.9;
+      this.vel.x += (this.slideDir.x * s - this.vel.x) * Math.min(1, dt * 8);
+      this.vel.z += (this.slideDir.z * s - this.vel.z) * Math.min(1, dt * 8);
+    } else {
+      const speed = this.crouch ? 3.0 : this.sprint ? 9.2 : 6.2;
+      const accel = this.onGround ? (wish.lengthSq() > 0 ? 14 : 10) : 3.5;
+      this.vel.x += (wish.x * speed - this.vel.x) * Math.min(1, dt * accel);
+      this.vel.z += (wish.z * speed - this.vel.z) * Math.min(1, dt * accel);
+    }
     if (wantJump && this.onGround) { this.vel.y = 8.2; this.onGround = false; if (this.isPlayer) G.audio?.play('jump'); }
     this.vel.y -= GRAVITY * dt;
     const oldY = p.y;
@@ -230,20 +239,25 @@ export class Actor {
     else if (this.state === 'skydive') this.play('Skydive', 0.3);
     else if (this.state === 'glide') this.play('Glide', 0.3);
     else if (!this.onGround && this.pos.y > -1.1) this.play('Jump', 0.15);
+    else if (this.slideT > 0) this.play('Idle', 0.15);
     else if (hs > 7.5) this.play('Run', 0.2);
     else if (hs > 0.6) this.play(this.crouch ? 'Walk' : 'Run', 0.2);
     else this.play('Idle', 0.25);
-    if (this.base === 'Run') this.actions.Run.timeScale = clamp(hs / 7.2, 0.5, 1.4);
+    if (this.base === 'Run') this.actions.Run.timeScale = clamp(hs / 6.6, 0.6, 1.55);
+    if (this.base === 'Walk') this.actions.Walk.timeScale = clamp(hs / 2.6, 0.6, 1.4);
     this.glider.visible = this.state === 'glide';
     if (this.held) this.held.visible = this.state === 'ground' || this.state === 'dead';
     // Körper dreht sich zur Blickrichtung (beim Laufen ohne Waffe zur Laufrichtung)
+    // Beim Laufen schaut die Figur in Laufrichtung, beim Schießen/Zielen in Blickrichtung
+    this.aimT -= dt;
     let targetYaw = this.yaw;
     if ((this.state === 'skydive' || this.state === 'glide') && hs > 1) targetYaw = Math.atan2(this.vel.x, this.vel.z);
+    else if (this.state === 'ground' && hs > 1.2 && this.aimT <= 0) targetYaw = Math.atan2(this.vel.x, this.vel.z);
     this.bodyYaw += angleDiff(this.bodyYaw, targetYaw) * Math.min(1, dt * 14);
     this.root.position.copy(this.pos);
     if (this.crouch && this.state === 'ground') this.root.position.y -= 0.0;
     this.model.rotation.y = this.bodyYaw;
-    this.model.position.y = this.crouch && this.state === 'ground' ? -0.35 : 0;
+    this.model.position.y = (this.crouch || this.slideT > 0) && this.state === 'ground' ? -0.35 : 0;
     this.mixer.update(dt);
     // Oberkörper folgt dem Blick nach oben/unten
     if (this.state === 'ground' && this.alive) {
@@ -251,6 +265,10 @@ export class Actor {
       this.bones.spine.rotation.x += p * 0.35;
       this.bones.chest.rotation.x += p * 0.45;
       this.bones.head.rotation.x -= p * 0.2;
+      // Beim Sprinten nach vorn lehnen, beim Rutschen nach hinten
+      const lean = this.slideT > 0 ? 0.35 : this.sprint && hs > 7 ? -0.18 : 0;
+      this.lean = (this.lean || 0) + (lean - (this.lean || 0)) * Math.min(1, dt * 8);
+      this.bones.spine.rotation.x += this.lean;
     }
     if (this.healing) {
       this.healing.t += dt;

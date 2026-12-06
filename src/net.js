@@ -254,7 +254,7 @@ export class Net {
     const a = this.remotes.get(m.by);
     if (!a || !a.alive) return;
     const def = (a.weapon && a.weapon.def) || null;
-    a.oneShot('Shoot');
+    a.oneShot('Shoot'); a.aimT = 1.2;
     const muzzle = a.muzzleWorld(new THREE.Vector3());
     const near = G.player && a.pos.distanceTo(G.player.pos) < 40;
     G.fx.muzzle(muzzle, near);
