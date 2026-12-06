@@ -41,7 +41,9 @@ export class UI {
     this.tab = 'spielen';
     document.querySelectorAll('.lobby-tabs button').forEach((b) => (b.onclick = () => { G.audio.init(); G.audio.play('ui'); this.showTab(b.dataset.tab); }));
     $('btn-netz').onclick = () => { G.audio.init(); G.audio.play('ui'); G.net?.toggle($('netz-adresse').value.trim()); };
-    $('netz-adresse').value = localStorage.getItem('inselsturm-server') || '127.0.0.1:5290';
+    // Standard: der Online-Server bei Render (die alte Heimnetz-Vorgabe wird ersetzt)
+    const gemerkt = localStorage.getItem('inselsturm-server');
+    $('netz-adresse').value = gemerkt && gemerkt !== '127.0.0.1:5290' ? gemerkt : 'inselsturm-server.onrender.com';
     // In der Windows-App kann man den Server mit einem Klick starten
     if (window.inselsturm?.startServer) {
       $('btn-host').classList.remove('hidden');

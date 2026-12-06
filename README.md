@@ -21,7 +21,7 @@ Es gibt drei Wege, zusammen zu spielen. Alle verbinden sich unter **Mehrspieler*
 
 1. **Online-Server (wie bei großen Spielen):** Der Server läuft rund um die Uhr im Internet bei [Render](https://render.com).
    Einmalig: Bei Render mit GitHub anmelden → **New** → **Blueprint** → dieses Projekt wählen → **Apply**.
-   Danach lautet die Adresse z. B. `inselsturm-server.onrender.com` (steht bei Render oben). Im kostenlosen Tarif schläft der Server nach 15 Minuten ohne Spieler und braucht beim ersten Verbinden bis zu 1 Minute zum Aufwachen.
+   Der offizielle Server ist `inselsturm-server.onrender.com` – er steht in der App schon als Adresse drin, einfach **Verbinden** drücken. Im kostenlosen Tarif schläft der Server nach 15 Minuten ohne Spieler und braucht beim ersten Verbinden bis zu 1 Minute zum Aufwachen.
 2. **Online freigeben vom eigenen PC:** In der App **🌍 Online freigeben** klicken. Die App zeigt eine Adresse wie `wort-wort-wort.trycloudflare.com`, die du Freunden schickst (Cloudflare-Tunnel, kostenlos, ohne Konto; dein PC muss laufen, die Adresse ist bei jedem Start neu).
 3. **Heimnetz:** In der App **🏠 Server hier starten** (oder `npm run server`), Freunde im selben WLAN geben die angezeigte Adresse ein.
 

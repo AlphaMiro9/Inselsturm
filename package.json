@@ -1,6 +1,6 @@
 {
   "name": "inselsturm",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Inselsturm - eigenes Insel-Battle-Royale",
   "main": "electron/main.cjs",
   "type": "module",
