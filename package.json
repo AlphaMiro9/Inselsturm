@@ -1,0 +1,24 @@
+{
+  "name": "inselsturm",
+  "version": "1.0.0",
+  "description": "Inselsturm - eigenes Insel-Battle-Royale",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "modelle": "blender -b --factory-startup --python blender/modelle.py -- public/models",
+    "app": "vite build && electron .",
+    "paket": "vite build && node node_modules/@electron/packager/bin/electron-packager.mjs . Inselsturm --platform=win32 --arch=arm64,x64 --out=release --overwrite --ignore=^/blender --ignore=^/public --ignore=^/release --ignore=^/.claude",
+    "server": "node server/server.js"
+  },
+  "dependencies": {
+    "three": "^0.187.0",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.6.1",
+    "vite": "^8.4.1"
+  }
+}

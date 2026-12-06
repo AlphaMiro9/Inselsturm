@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inselsturm</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="spiel"></canvas>
+
+  <!-- Ladebildschirm -->
+  <div id="laden" class="screen">
+    <div class="logo">INSEL<span>STURM</span></div>
+    <div class="ladebalken"><div id="ladefortschritt"></div></div>
+    <div id="ladetext">Insel wird erschaffen …</div>
+  </div>
+
+  <!-- Hauptmenü / Lobby -->
+  <div id="menu" class="screen hidden">
+    <header class="lobby-kopf">
+      <div class="logo klein">INSEL<span>STURM</span></div>
+      <nav class="lobby-tabs">
+        <button data-tab="spielen" class="aktiv">Spielen</button>
+        <button data-tab="spind">Spind</button>
+        <button data-tab="karriere">Karriere</button>
+        <button data-tab="netz">Mehrspieler</button>
+      </nav>
+      <div class="lobby-profil">
+        <div class="stufe" title="Deine Stufe"><small>Stufe</small><b id="lp-stufe">1</b></div>
+        <div class="lp-info"><div id="lp-name">Spieler</div><div class="xp"><i id="lp-xp"></i></div><small id="lp-xptext">0 / 300 EP</small></div>
+        <button id="btn-steuerung" class="rund" title="Steuerung">⌨</button>
+        <button id="btn-einstellungen" class="rund" title="Einstellungen">⚙</button>
+      </div>
+    </header>
+
+    <!-- Tab: Spielen -->
+    <section class="lobby-tab" data-tab="spielen">
+      <div class="news">
+        <div class="news-karte gross-karte">
+          <div class="news-tag">NEU</div>
+          <h3>Die riesige Insel</h3>
+          <p>12 Orte von Glanzstadt bis zur Kraterbucht, über 100 Truhen und 40 Spieler pro Runde.</p>
+        </div>
+        <div class="news-karte blau">
+          <div class="news-tag">TIPP</div>
+          <h3>Bauen rettet Leben</h3>
+          <p>Z, X, C – Wand, Rampe, Boden. Sammle Holz und Stein mit dem Bauhammer.</p>
+        </div>
+      </div>
+      <div class="spielen-box">
+        <div class="modus-karte">
+          <div class="modus-bild"></div>
+          <div class="modus-text">
+            <small>Modus</small>
+            <b id="modus-name">Solo · Insel-Battle</b>
+            <span id="modus-info">40 Spieler · Sturm · Bauen</span>
+          </div>
+        </div>
+        <label class="feld">Dein Name <input id="spielername" maxlength="14" value="Spieler" /></label>
+        <div class="feld">Schwierigkeit der Gegner</div>
+        <div id="schwierigkeit" class="auswahl">
+          <button data-v="0">Leicht</button><button data-v="1" class="aktiv">Normal</button><button data-v="2">Schwer</button>
+        </div>
+        <button id="btn-spielen" class="gross">SPIELEN</button>
+      </div>
+    </section>
+
+    <!-- Tab: Spind -->
+    <section class="lobby-tab hidden" data-tab="spind">
+      <div class="spind">
+        <h2 class="tab-titel">Spind</h2>
+        <p class="tab-unter">Wähle dein Outfit. Seltene Outfits schaltest du mit höheren Stufen frei.</p>
+        <div id="skins" class="skin-raster"></div>
+      </div>
+    </section>
+
+    <!-- Tab: Karriere -->
+    <section class="lobby-tab hidden" data-tab="karriere">
+      <div class="karriere">
+        <h2 class="tab-titel">Karriere</h2>
+        <div id="statistik" class="stat-raster"></div>
+        <div class="stufen-weg" id="stufen-weg"></div>
+      </div>
+    </section>
+
+    <!-- Tab: Mehrspieler -->
+    <section class="lobby-tab hidden" data-tab="netz">
+      <div class="netz">
+        <h2 class="tab-titel">Mehrspieler</h2>
+        <p class="tab-unter">Spiele mit Freunden im selben WLAN. Einer startet den Server (<b>npm run server</b>), alle anderen geben seine Adresse ein.</p>
+        <label class="feld">Server-Adresse <input id="netz-adresse" maxlength="60" value="127.0.0.1:5290" /></label>
+        <div class="menu-reihe">
+          <button id="btn-netz" class="gross klein-gross">VERBINDEN</button>
+          <button id="btn-host" class="hidden">Server hier starten</button>
+        </div>
+        <div id="netz-status" class="netz-status">Nicht verbunden</div>
+        <div id="netz-liste" class="netz-liste"></div>
+        <div class="netz-hinweis">🛡 Anti-Cheat: Der Server prüft Bewegung, Feuerrate, Munition und Schaden jedes Spielers.</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Steuerung -->
+  <div id="steuerung" class="screen panel hidden">
+    <h2>Steuerung</h2>
+    <div class="tasten">
+      <div><b>W A S D</b> Laufen</div><div><b>Maus</b> Umsehen</div>
+      <div><b>Linke Maustaste</b> Schießen / Bauen</div><div><b>Rechte Maustaste</b> Zielen</div>
+      <div><b>Leertaste</b> Springen / Abspringen / Gleiter</div><div><b>Shift</b> Sprinten</div>
+      <div><b>Strg</b> Ducken</div><div><b>E</b> Kiste öffnen / Aufheben</div>
+      <div><b>R</b> Nachladen</div><div><b>1</b> Bauhammer</div>
+      <div><b>2 – 6</b> Inventarplätze</div><div><b>Mausrad</b> Platz wechseln</div>
+      <div><b>Z</b> Wand bauen</div><div><b>X</b> Rampe bauen</div>
+      <div><b>C</b> Boden bauen</div><div><b>T</b> Material wechseln (Holz/Stein)</div>
+      <div><b>Q</b> Bauteil drehen</div><div><b>M</b> Große Karte</div>
+      <div><b>Tab</b> Spielerliste</div><div><b>Esc</b> Pause</div>
+    </div>
+    <button class="zurueck">Zurück</button>
+  </div>
+
+  <!-- Einstellungen -->
+  <div id="einstellungen" class="screen panel hidden">
+    <h2>Einstellungen</h2>
+    <label class="regler">Maus-Empfindlichkeit <input type="range" id="opt-maus" min="0.2" max="3" step="0.05" value="1" /></label>
+    <label class="regler">Lautstärke Effekte <input type="range" id="opt-sfx" min="0" max="1" step="0.05" value="0.8" /></label>
+    <label class="regler">Lautstärke Musik <input type="range" id="opt-musik" min="0" max="1" step="0.05" value="0.45" /></label>
+    <label class="regler">Sichtfeld <input type="range" id="opt-fov" min="60" max="100" step="1" value="75" /></label>
+    <div class="feld">Grafik</div>
+    <div id="opt-grafik" class="auswahl">
+      <button data-v="0">Schnell</button><button data-v="1" class="aktiv">Schön</button><button data-v="2">Ultra</button>
+    </div>
+    <button class="zurueck">Zurück</button>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="fadenkreuz"><i></i><i></i><i></i><i></i><b></b></div>
+    <div id="treffer"></div>
+    <div id="zielfernrohr" class="hidden"></div>
+    <div id="sturmrand"></div>
+    <div id="schaden-vignette"></div>
+
+    <div id="oben-rechts">
+      <canvas id="minikarte" width="200" height="200"></canvas>
+      <div id="infozeile">
+        <span title="Spieler übrig">👤 <b id="anzahl">40</b></span>
+        <span title="Eliminierungen">💥 <b id="kills">0</b></span>
+        <span id="zonenzeit">⏱ 0:00</span>
+      </div>
+      <div id="zonentext"></div>
+    </div>
+
+    <div id="kompass"><div id="kompass-band"></div><b></b></div>
+    <div id="killfeed"></div>
+    <div id="meldung"></div>
+    <div id="hinweis"></div>
+    <div id="fortschritt" class="hidden"><div id="fortschritt-balken"></div><span id="fortschritt-text"></span></div>
+
+    <div id="unten-links">
+      <div class="leiste schild"><div id="schild-balken"></div><span id="schild-zahl">0</span></div>
+      <div class="leiste leben"><div id="leben-balken"></div><span id="leben-zahl">100</span></div>
+    </div>
+
+    <div id="unten-rechts">
+      <div id="material"><span id="mat-holz" class="aktiv">🪵 <b>0</b></span><span id="mat-stein">🪨 <b>0</b></span></div>
+      <div id="munition"><b id="mag">–</b><small id="reserve"></small></div>
+      <div id="slots"></div>
+      <div id="baumodus" class="hidden"></div>
+    </div>
+    <div id="kamera-hinweis"></div>
+  </div>
+
+  <!-- Große Karte -->
+  <div id="grosskarte" class="screen hidden"><canvas id="karte" width="720" height="720"></canvas><div class="karte-hinweis">M zum Schließen</div></div>
+
+  <!-- Spielerliste -->
+  <div id="spielerliste" class="screen panel klein hidden"></div>
+
+  <!-- Pause -->
+  <div id="pause" class="screen panel hidden">
+    <h2>Pause</h2>
+    <button id="btn-weiter" class="gross">Weiter</button>
+    <button id="btn-pause-einstellungen">Einstellungen</button>
+    <button id="btn-aufgeben">Aufgeben</button>
+  </div>
+
+  <!-- Ergebnis -->
+  <div id="ergebnis" class="screen hidden">
+    <div id="ergebnis-titel"></div>
+    <div id="ergebnis-platz"></div>
+    <div id="ergebnis-werte"></div>
+    <button id="btn-nochmal" class="gross">NOCHMAL SPIELEN</button>
+    <button id="btn-menu">Hauptmenü</button>
+  </div>
+
+  <div id="klick-start" class="screen hidden"><div>Klicken, um weiterzuspielen</div></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
